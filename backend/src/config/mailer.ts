@@ -354,6 +354,18 @@ function createHttpTransport(): Transporter {
 // HTTP/Plunk → createHttpTransport()
 // Fallback   → Brevo (throws a clear "no API key" error on first send)
 
+const activeProvider = env.AWS_SES_REGION
+  ? 'ses'
+  : env.BREVO_API_KEY
+    ? 'brevo'
+    : env.RESEND_API_KEY
+      ? 'resend'
+      : env.MAIL_API_URL
+        ? 'generic-http'
+        : 'brevo (fallback, no key set)';
+
+console.log(`[mailer] active email transport: ${activeProvider}`);
+
 export const transporter: Transporter = env.AWS_SES_REGION
   ? createSesTransport()
   : env.BREVO_API_KEY
