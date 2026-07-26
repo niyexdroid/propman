@@ -85,14 +85,31 @@ export class PaymentsService {
     return { status: 'success', reference };
   }
 
-  /** Called by webhook — idempotent */
+  /** Called by webhook — idempotent. Returns receipt data for notification, or null if already processed. */
   async handleSuccessfulPayment(reference: string, gatewayData: any) {
     const { rows } = await pool.query(
       `SELECT status FROM payment_transactions WHERE paystack_reference = $1`,
       [reference]
     );
-    if (!rows[0] || rows[0].status === 'success') return; // already processed
+    if (!rows[0] || rows[0].status === 'success') return null; // already processed
     await this._markPaid(reference, gatewayData);
+    return this._getReceiptData(reference);
+  }
+
+  private async _getReceiptData(reference: string) {
+    const { rows } = await pool.query(
+      `SELECT pt.tenant_id, pt.amount, pt.paystack_reference AS reference,
+              u.email AS tenant_email, u.phone_number, u.fcm_token, u.whatsapp_opt_in,
+              p.title AS property_title
+       FROM payment_transactions pt
+       JOIN users u       ON u.id = pt.tenant_id
+       JOIN payment_schedules ps ON ps.id = pt.schedule_id
+       JOIN tenancies t   ON t.id = ps.tenancy_id
+       JOIN properties p ON p.id = t.property_id
+       WHERE pt.paystack_reference = $1`,
+      [reference]
+    );
+    return rows[0] ?? null;
   }
 
   private async _markPaid(reference: string, tx: any) {

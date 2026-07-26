@@ -40,6 +40,7 @@ const schema = z.object({
   GOOGLE_CLIENT_ID:       z.string().optional(),
   GOOGLE_CLIENT_SECRET:   z.string().optional(),
   GOOGLE_MAPS_API_KEY:   z.string(),
+  ADMIN_EMAIL:           z.string().optional().default('admin@assethub.com'),
 });
 
 const parsed = schema.safeParse(process.env);
