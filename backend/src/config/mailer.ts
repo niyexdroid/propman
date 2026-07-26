@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 import { env } from './env';
 
 // ── Minimal transporter type (replaces nodemailer) ────────────────────────────
@@ -79,6 +80,62 @@ function parseToList(
     // Brevo requires a non-empty name — default to the email local part
     if (!parsed.name) parsed.name = parsed.email.split('@')[0] ?? parsed.email;
     return parsed;
+  });
+}
+
+/**
+ * SES transport (primary).
+ *
+ * Uses AWS default credential chain (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY
+ * / AWS_REGION env vars, or an attached IAM role) — no extra parsing needed.
+ * Requires domain verification in SES; account must be out of sandbox mode
+ * to send to unverified recipients.
+ */
+
+function createSesTransport(): Transporter {
+  const client = new SESv2Client({ region: env.AWS_SES_REGION });
+
+  return createTransport({
+    name: 'ses',
+    version: '1.0.0',
+
+    async send(mail: any, done: (err: Error | null, info?: any) => void) {
+      const envelope = mail.data.envelope || mail.message.getEnvelope();
+      const data = mail.data;
+
+      try {
+        const result = await client.send(
+          new SendEmailCommand({
+            FromEmailAddress: data.from,
+            Destination: {
+              ToAddresses: envelope.to,
+              CcAddresses: envelope.cc,
+              BccAddresses: envelope.bcc,
+            },
+            ReplyToAddresses: data.replyTo ? [data.replyTo] : undefined,
+            Content: {
+              Simple: {
+                Subject: { Data: data.subject },
+                Body: {
+                  ...(data.html && { Html: { Data: data.html } }),
+                  ...(data.text && { Text: { Data: data.text } }),
+                },
+              },
+            },
+          }),
+        );
+
+        done(null, {
+          messageId: result.MessageId ?? `ses-${Date.now()}`,
+          envelope,
+          accepted: envelope.to,
+          rejected: [],
+          response: JSON.stringify(result),
+        });
+      } catch (err: any) {
+        done(err);
+      }
+    },
   });
 }
 
@@ -291,18 +348,21 @@ function createHttpTransport(): Transporter {
 }
 
 // ── Auto-select ─────────────────────────────────────────────────────────────────
-// Brevo     → createBrevoTransport()
-// Resend    → createResendTransport()
+// SES        → createSesTransport()
+// Brevo      → createBrevoTransport()
+// Resend     → createResendTransport()
 // HTTP/Plunk → createHttpTransport()
-// Fallback  → Brevo (throws a clear "no API key" error on first send)
+// Fallback   → Brevo (throws a clear "no API key" error on first send)
 
-export const transporter: Transporter = env.BREVO_API_KEY
-  ? createBrevoTransport()
-  : env.RESEND_API_KEY
-    ? createResendTransport()
-    : env.MAIL_API_URL
-      ? createHttpTransport()
-      : createBrevoTransport();
+export const transporter: Transporter = env.AWS_SES_REGION
+  ? createSesTransport()
+  : env.BREVO_API_KEY
+    ? createBrevoTransport()
+    : env.RESEND_API_KEY
+      ? createResendTransport()
+      : env.MAIL_API_URL
+        ? createHttpTransport()
+        : createBrevoTransport();
 
 export const FROM_EMAIL = env.MAIL_FROM_EMAIL;
 export const FROM_NAME  = env.MAIL_FROM_NAME;
