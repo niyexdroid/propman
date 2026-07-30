@@ -16,7 +16,7 @@ export async function sendEmail(
     });
     return { channel: 'email', success: true };
   } catch (err: any) {
-    logger.warn('Email notification failed', { to, error: err.message });
+    logger.warn(`Email notification failed: ${err.message} (to: ${to})`);
     return { channel: 'email', success: false, error: err.message };
   }
 }
