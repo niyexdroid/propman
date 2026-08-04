@@ -4,7 +4,6 @@
     "slug": "niyexdroid-asset-hub",
     "version": "1.0.0",
     "scheme": "assethub",
-    "newArchEnabled": true,
     "runtimeVersion": "1.0.0",
     "updates": {
       "url": "https://u.expo.dev/a0761754-7be3-4bec-a3df-088418a3afc4",
@@ -27,7 +26,6 @@
       "package": "com.niyexdroid.assethub",
       "softwareKeyboardLayoutMode": "resize",
       "googleServicesFile": "./google-services.json",
-      "usesCleartextTraffic": true,
       "permissions": ["CAMERA", "ACCESS_FINE_LOCATION"]
     },
     "ios": {
