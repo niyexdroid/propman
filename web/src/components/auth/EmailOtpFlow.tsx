@@ -120,7 +120,7 @@ export function EmailOtpFlow({ mode }: { mode: 'login' | 'register' }) {
         <Link to={copy.footerTo} className="text-primary font-medium hover:underline">{copy.footerLink}</Link>
       </p>
 
-      {mode === 'login' && <DevQuickAccess navigate={navigate} />}
+      {import.meta.env.DEV && mode === 'login' && <DevQuickAccess navigate={navigate} />}
     </div>
   )
 }

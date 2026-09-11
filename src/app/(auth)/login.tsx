@@ -219,6 +219,7 @@ export default function LoginScreen() {
         </Animated.View>
 
         {/* DEV QUICK LOGIN */}
+        {__DEV__ && (
         <Animated.View entering={FadeInDown.delay(300).springify()} style={styles.devSection}>
           <View style={[styles.devHeader, { borderColor: theme.border }]}>
             <Ionicons name="code-slash-outline" size={13} color={theme.textMuted} />
@@ -241,6 +242,7 @@ export default function LoginScreen() {
             </Pressable>
           </View>
         </Animated.View>
+        )}
 
       </ScrollView>
     </KeyboardAvoidingView>

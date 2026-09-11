@@ -40,10 +40,12 @@ api.interceptors.response.use(
     const original = error.config
 
     // Dev token: silently fail API calls, don't redirect to login
-    const stored = localStorage.getItem('assethub-auth')
-    const token = stored ? JSON.parse(stored).state?.token : null
-    if (token?.startsWith('dev-token-')) {
-      return Promise.reject(error)
+    if (import.meta.env.DEV) {
+      const stored = localStorage.getItem('assethub-auth')
+      const token = stored ? JSON.parse(stored).state?.token : null
+      if (token?.startsWith('dev-token-')) {
+        return Promise.reject(error)
+      }
     }
 
     if (error.response?.status !== 401 || original._retry || original.url?.includes('/auth/')) {
